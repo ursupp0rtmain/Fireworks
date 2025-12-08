@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Feuerwerk Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #000;
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      }
+      canvas {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 0;
+      }
+      .custom-scroll::-webkit-scrollbar {
+        width: 6px;
+      }
+      .custom-scroll::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .custom-scroll::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 3px;
+      }
+      .custom-scroll::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.5);
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        background: transparent;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        height: 16px;
+        width: 16px;
+        border-radius: 50%;
+        background: #fff;
+        cursor: pointer;
+        margin-top: -6px;
+        box-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 4px;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="canvas"></canvas>
+
+    <div
+      class="absolute top-0 left-0 w-full h-full pointer-events-none z-10 flex flex-col justify-between"
+    >
+      <div
+        class="p-6 text-white pointer-events-none select-none drop-shadow-md"
+      >
+        <h1 class="text-3xl font-bold tracking-wider opacity-90">FEUERWERK</h1>
+        <p class="text-sm opacity-70 mt-1">
+          Klicken oder tippen zum Starten. Menü für Einstellungen nutzen.
+        </p>
+      </div>
+
+      <div class="absolute top-4 right-4 pointer-events-auto">
+        <button
+          id="toggleControlsBtn"
+          class="bg-gray-800 bg-opacity-50 hover:bg-opacity-80 text-white rounded-full p-2 backdrop-blur-sm transition-all border border-gray-600"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"
+            />
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <div
+        id="controlsPanel"
+        class="pointer-events-auto bg-gray-900 bg-opacity-80 backdrop-blur-md border-r border-gray-700 w-80 h-full absolute top-0 right-0 transform transition-transform duration-300 translate-x-0 overflow-y-auto custom-scroll shadow-2xl"
+      >
+        <div class="p-6 space-y-6">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="text-white text-xl font-bold">Einstellungen</h2>
+            <button
+              id="closeControlsBtn"
+              class="text-gray-400 hover:text-white"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div class="space-y-3">
+            <label
+              class="text-xs font-semibold text-gray-400 uppercase tracking-wider"
+              >Grundfarbe (Hue)</label
+            >
+            <div class="flex items-center space-x-3">
+              <input
+                type="range"
+                id="hueBase"
+                min="0"
+                max="360"
+                value="180"
+                class="flex-grow"
+              />
+              <span id="hueBaseVal" class="text-white font-mono text-sm w-8"
+                >180</span
+              >
+            </div>
+            <div class="flex items-center justify-between">
+              <label class="text-gray-300 text-sm">Zufällige Farbe</label>
+              <input
+                type="checkbox"
+                id="randomHue"
+                class="w-4 h-4 rounded text-blue-500 bg-gray-700 border-none focus:ring-0"
+              />
+            </div>
+          </div>
+
+          <hr class="border-gray-700" />
+
+          <div class="space-y-4">
+            <label
+              class="text-xs font-semibold text-gray-400 uppercase tracking-wider"
+              >Physik</label
+            >
+
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-300">Explosionsgröße</span>
+                <span id="speedVal" class="text-gray-400 font-mono">5</span>
+              </div>
+              <input
+                type="range"
+                id="particleSpeed"
+                min="1"
+                max="15"
+                value="5"
+                step="0.5"
+              />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-300">Schwerkraft</span>
+                <span id="gravityVal" class="text-gray-400 font-mono">1.0</span>
+              </div>
+              <input
+                type="range"
+                id="gravity"
+                min="0"
+                max="3"
+                value="1"
+                step="0.1"
+              />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-300">Reibung (Verfall)</span>
+                <span id="frictionVal" class="text-gray-400 font-mono"
+                  >0.95</span
+                >
+              </div>
+              <input
+                type="range"
+                id="friction"
+                min="0.85"
+                max="0.99"
+                value="0.95"
+                step="0.005"
+              />
+            </div>
+          </div>
+
+          <hr class="border-gray-700" />
+
+          <div class="space-y-4">
+            <label
+              class="text-xs font-semibold text-gray-400 uppercase tracking-wider"
+              >Dichte</label
+            >
+
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-300">Partikelanzahl</span>
+                <span id="countVal" class="text-gray-400 font-mono">80</span>
+              </div>
+              <input
+                type="range"
+                id="particleCount"
+                min="20"
+                max="300"
+                value="80"
+                step="10"
+              />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-300">Schweiflänge</span>
+                <span id="trailVal" class="text-gray-400 font-mono">20</span>
+              </div>
+              <input
+                type="range"
+                id="trailLength"
+                min="5"
+                max="50"
+                value="20"
+                step="1"
+              />
+            </div>
+          </div>
+
+          <hr class="border-gray-700" />
+
+          <div class="space-y-4">
+            <label
+              class="text-xs font-semibold text-gray-400 uppercase tracking-wider"
+              >Automatik</label
+            >
+
+            <div class="flex items-center justify-between">
+              <label class="text-gray-300 text-sm">Auto-Start</label>
+              <input
+                type="checkbox"
+                id="autoLaunch"
+                checked
+                class="w-4 h-4 rounded text-blue-500 bg-gray-700 border-none focus:ring-0"
+              />
+            </div>
+
+            <div id="autoSpeedContainer">
+              <div class="flex justify-between text-sm mb-1">
+                <span class="text-gray-300">Frequenz</span>
+                <span id="autoSpeedVal" class="text-gray-400 font-mono"
+                  >Mittel</span
+                >
+              </div>
+              <input
+                type="range"
+                id="autoSpeed"
+                min="1"
+                max="20"
+                value="8"
+                step="1"
+              />
+            </div>
+          </div>
+
+          <div class="pt-4">
+            <button
+              id="clearBtn"
+              class="w-full bg-red-900 bg-opacity-50 hover:bg-opacity-80 text-red-200 py-2 rounded border border-red-800 transition"
+            >
+              Leinwand leeren
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+
+      let cw = window.innerWidth;
+      let ch = window.innerHeight;
+
+      canvas.width = cw;
+      canvas.height = ch;
+
+      const settings = {
+        hueBase: 180,
+        randomHue: false,
+        particleSpeed: 5,
+        gravity: 1,
+        friction: 0.95,
+        particleCount: 80,
+        trailLength: 20,
+        autoLaunch: true,
+        autoSpeed: 8,
+      };
+
+      let fireworks = [];
+      let particles = [];
+
+      class Firework {
+        constructor(sx, sy, tx, ty) {
+          this.x = sx;
+          this.y = sy;
+          this.sx = sx;
+          this.sy = sy;
+          this.tx = tx;
+          this.ty = ty;
+
+          this.distanceToTarget = calculateDistance(sx, sy, tx, ty);
+          this.distanceTraveled = 0;
+
+          this.coordinates = [];
+          this.coordinateCount = 3;
+
+          while (this.coordinateCount--) {
+            this.coordinates.push([this.x, this.y]);
+          }
+
+          this.angle = Math.atan2(ty - sy, tx - sx);
+          this.speed = 2;
+          this.acceleration = 1.05;
+          this.brightness = random(50, 70);
+
+          // Farbe bestimmen
+          this.hue = settings.randomHue
+            ? random(0, 360)
+            : settings.hueBase + random(-20, 20);
+        }
+
+        update(index) {
+          this.coordinates.pop();
+          this.coordinates.unshift([this.x, this.y]);
+          if (settings.gravity > 0) {
+            this.speed *= this.acceleration;
+          } else {
+            this.speed *= 1.02;
+          }
+
+          const vx = Math.cos(this.angle) * this.speed;
+          const vy = Math.sin(this.angle) * this.speed;
+
+          this.distanceTraveled = calculateDistance(
+            this.sx,
+            this.sy,
+            this.x + vx,
+            this.y + vy
+          );
+
+          if (this.distanceTraveled >= this.distanceToTarget) {
+            createParticles(this.tx, this.ty, this.hue);
+            fireworks.splice(index, 1);
+          } else {
+            this.x += vx;
+            this.y += vy;
+          }
+        }
+
+        draw() {
+          ctx.beginPath();
+          ctx.moveTo(
+            this.coordinates[this.coordinates.length - 1][0],
+            this.coordinates[this.coordinates.length - 1][1]
+          );
+          ctx.lineTo(this.x, this.y);
+          ctx.strokeStyle =
+            "hsl(" + this.hue + ", 100%, " + this.brightness + "%)";
+          ctx.stroke();
+        }
+      }
+
+      class Particle {
+        constructor(x, y, hue) {
+          this.x = x;
+          this.y = y;
+
+          this.coordinates = [];
+          this.coordinateCount = 5;
+          while (this.coordinateCount--) {
+            this.coordinates.push([this.x, this.y]);
+          }
+
+          this.angle = random(0, Math.PI * 2);
+          this.speed = random(1, settings.particleSpeed);
+
+          this.friction = settings.friction;
+          this.gravity = settings.gravity;
+
+          this.hue = random(hue - 20, hue + 20);
+          this.brightness = random(50, 80);
+          this.alpha = 1;
+
+          this.decay = random(0.015, 0.03);
+        }
+
+        update(index) {
+          this.coordinates.pop();
+          this.coordinates.unshift([this.x, this.y]);
+
+          this.speed *= this.friction;
+
+          this.x += Math.cos(this.angle) * this.speed;
+          this.y += Math.sin(this.angle) * this.speed + this.gravity;
+
+          this.alpha -= this.decay;
+
+          if (this.alpha <= this.decay) {
+            particles.splice(index, 1);
+          }
+        }
+
+        draw() {
+          ctx.beginPath();
+          ctx.moveTo(
+            this.coordinates[this.coordinates.length - 1][0],
+            this.coordinates[this.coordinates.length - 1][1]
+          );
+          ctx.lineTo(this.x, this.y);
+          ctx.strokeStyle =
+            "hsla(" +
+            this.hue +
+            ", 100%, " +
+            this.brightness +
+            "%, " +
+            this.alpha +
+            ")";
+          ctx.stroke();
+        }
+      }
+
+      function random(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function calculateDistance(p1x, p1y, p2x, p2y) {
+        const xDistance = p1x - p2x;
+        const yDistance = p1y - p2y;
+        return Math.sqrt(Math.pow(xDistance, 2) + Math.pow(yDistance, 2));
+      }
+
+      function createParticles(x, y, hue) {
+        let particleCount = settings.particleCount;
+        while (particleCount--) {
+          particles.push(new Particle(x, y, hue));
+        }
+      }
+
+      let limiterTotal = 20;
+      let limiterTick = 0;
+      let timerTotal = 80;
+      let timerTick = 0;
+
+      function loop() {
+        requestAnimationFrame(loop);
+
+        ctx.globalCompositeOperation = "destination-out";
+
+        const trailOpacity = 0.5 - settings.trailLength / 100;
+        ctx.fillStyle = `rgba(0, 0, 0, ${Math.max(
+          0.02,
+          Math.min(0.5, trailOpacity)
+        )})`;
+        ctx.fillRect(0, 0, cw, ch);
+
+        ctx.globalCompositeOperation = "lighter";
+
+        let i = fireworks.length;
+        while (i--) {
+          fireworks[i].draw();
+          fireworks[i].update(i);
+        }
+
+        let j = particles.length;
+        while (j--) {
+          particles[j].draw();
+          particles[j].update(j);
+        }
+
+        if (settings.autoLaunch) {
+          const interval = 105 - settings.autoSpeed * 5;
+
+          timerTick++;
+          if (timerTick >= interval) {
+            const sx = cw / 2 + random(-cw / 4, cw / 4);
+            const tx = random(cw * 0.1, cw * 0.9);
+            const ty = random(ch * 0.1, ch * 0.5);
+
+            fireworks.push(new Firework(sx, ch, tx, ty));
+            timerTick = 0;
+          }
+        }
+      }
+      window.addEventListener("resize", function () {
+        cw = window.innerWidth;
+        ch = window.innerHeight;
+        canvas.width = cw;
+        canvas.height = ch;
+      });
+
+      let mousedown = false;
+
+      function handleInput(x, y) {
+        fireworks.push(new Firework(cw / 2, ch, x, y));
+      }
+
+      canvas.addEventListener("mousedown", function (e) {
+        e.preventDefault();
+        mousedown = true;
+        handleInput(e.pageX, e.pageY);
+      });
+
+      canvas.addEventListener("mousemove", function (e) {
+        if (mousedown) {
+          limiterTick++;
+          if (limiterTick >= limiterTotal) {
+            handleInput(e.pageX, e.pageY);
+            limiterTick = 0;
+          }
+        }
+      });
+
+      canvas.addEventListener("mouseup", function (e) {
+        e.preventDefault();
+        mousedown = false;
+      });
+
+      canvas.addEventListener(
+        "touchstart",
+        function (e) {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            handleInput(e.changedTouches[i].pageX, e.changedTouches[i].pageY);
+          }
+        },
+        { passive: false }
+      );
+
+      const controlsPanel = document.getElementById("controlsPanel");
+      const toggleBtn = document.getElementById("toggleControlsBtn");
+      const closeBtn = document.getElementById("closeControlsBtn");
+      let controlsOpen = true;
+
+      function toggleControls() {
+        controlsOpen = !controlsOpen;
+        if (controlsOpen) {
+          controlsPanel.classList.remove("translate-x-full");
+          controlsPanel.classList.add("translate-x-0");
+        } else {
+          controlsPanel.classList.add("translate-x-full");
+          controlsPanel.classList.remove("translate-x-0");
+        }
+      }
+
+      toggleBtn.addEventListener("click", toggleControls);
+      closeBtn.addEventListener("click", toggleControls);
+
+      function bindInput(id, key, displayId = null, mapFn = (v) => v) {
+        const el = document.getElementById(id);
+        const display = displayId ? document.getElementById(displayId) : null;
+
+        el.addEventListener("input", (e) => {
+          let val =
+            e.target.type === "checkbox"
+              ? e.target.checked
+              : parseFloat(e.target.value);
+          settings[key] = val;
+          if (display) display.innerText = mapFn(val);
+        });
+      }
+
+      bindInput("hueBase", "hueBase", "hueBaseVal", (v) => Math.round(v));
+      bindInput("randomHue", "randomHue");
+      bindInput("particleSpeed", "particleSpeed", "speedVal");
+      bindInput("gravity", "gravity", "gravityVal");
+      bindInput("friction", "friction", "frictionVal");
+      bindInput("particleCount", "particleCount", "countVal");
+      bindInput("trailLength", "trailLength", "trailVal");
+      bindInput("autoLaunch", "autoLaunch");
+      bindInput("autoSpeed", "autoSpeed", "autoSpeedVal", (v) => {
+        if (v < 5) return "Langsam";
+        if (v > 15) return "Schnell";
+        return "Mittel";
+      });
+
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        fireworks = [];
+        particles = [];
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "black";
+        ctx.fillRect(0, 0, cw, ch);
+      });
+      if (cw < 768) {
+        toggleControls();
+      }
+
+      loop();
+    </script>
+  </body>
+</html>
